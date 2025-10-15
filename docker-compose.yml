@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  mysql1:
+    image: mysql:8.0
+    container_name: mysql1
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_ROOT_HOST: '%'
+    ports:
+      - "3307:3306"
+    command: >
+      --server-id=1
+      --log-bin=mysql-bin
+      --binlog-format=ROW
+      --gtid_mode=ON
+      --enforce-gtid-consistency=ON
+      --master-info-repository=TABLE
+      --relay-log-info-repository=TABLE
+      --transaction-write-set-extraction=XXHASH64
+      --loose-group_replication_group_name="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+      --loose-group_replication_start_on_boot=OFF
+      --loose-group_replication_local_address="mysql1:33061"
+      --loose-group_replication_group_seeds="mysql1:33061,mysql2:33061,mysql3:33061"
+      --loose-group_replication_bootstrap_group=OFF
+
+  mysql2:
+    image: mysql:8.0
+    container_name: mysql2
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_ROOT_HOST: '%'
+    ports:
+      - "3308:3306"
+    command: >
+      --server-id=2
+      --log-bin=mysql-bin
+      --binlog-format=ROW
+      --gtid_mode=ON
+      --enforce-gtid-consistency=ON
+      --master-info-repository=TABLE
+      --relay-log-info-repository=TABLE
+      --transaction-write-set-extraction=XXHASH64
+      --loose-group_replication_group_name="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+      --loose-group_replication_start_on_boot=OFF
+      --loose-group_replication_local_address="mysql2:33061"
+      --loose-group_replication_group_seeds="mysql1:33061,mysql2:33061,mysql3:33061"
+      --loose-group_replication_bootstrap_group=OFF
+
+  mysql3:
+    image: mysql:8.0
+    container_name: mysql3
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_ROOT_HOST: '%'
+    ports:
+      - "3309:3306"
+    command: >
+      --server-id=3
+      --log-bin=mysql-bin
+      --binlog-format=ROW
+      --gtid_mode=ON
+      --enforce-gtid-consistency=ON
+      --master-info-repository=TABLE
+      --relay-log-info-repository=TABLE
+      --transaction-write-set-extraction=XXHASH64
+      --loose-group_replication_group_name="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+      --loose-group_replication_start_on_boot=OFF
+      --loose-group_replication_local_address="mysql3:33061"
+      --loose-group_replication_group_seeds="mysql1:33061,mysql2:33061,mysql3:33061"
+      --loose-group_replication_bootstrap_group=OFF
+
+  proxysql:
+    image: proxysql/proxysql:2.4
+    container_name: proxysql
+    ports:
+      - "6033:6033"  # MySQL client 
+      - "6080:6080"  # Admin GUI
+    environment:
+      - PROXYSQL_USER=admin
+      - PROXYSQL_PASSWORD=admin
+    volumes:
+      - ./proxysql-init.sql:/etc/proxysql_init.sql
+    command: /bin/bash -c "proxysql -f -c /etc/proxysql_init.sql"
